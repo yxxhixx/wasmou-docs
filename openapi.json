@@ -3057,6 +3057,734 @@
           }
         }
       }
+    },
+    "/internet/plans": {
+      "get": {
+        "summary": "Internet plans",
+        "description": "Amounts you can recharge per type (ADSL / fibre and 4G LTE) with your price. Only these amounts can be ordered.",
+        "tags": [
+          "Internet"
+        ],
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ],
+        "operationId": "internetPlans",
+        "responses": {
+          "200": {
+            "description": "Plans",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "example": "success"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "types": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "type": {
+                                "type": "string",
+                                "enum": [
+                                  "adsl",
+                                  "4g"
+                                ]
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "phone_format": {
+                                "type": "string"
+                              },
+                              "amounts": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "amount": {
+                                      "type": "number",
+                                      "example": 1000
+                                    },
+                                    "price": {
+                                      "type": "number",
+                                      "example": 990
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error (see `error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internet/check-line": {
+      "post": {
+        "summary": "Check a line",
+        "description": "Required before a top-up: the same type and phone must be checked in the last 10 minutes.",
+        "tags": [
+          "Internet"
+        ],
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ],
+        "operationId": "internetCheckLine",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "type",
+                  "phone"
+                ],
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "adsl",
+                      "4g"
+                    ]
+                  },
+                  "phone": {
+                    "type": "string",
+                    "description": "ADSL: 9-10 digits starting with 0. 4G: 12 digits starting with 213.",
+                    "example": "038123456"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Line checked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "example": "success"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string"
+                        },
+                        "phone": {
+                          "type": "string"
+                        },
+                        "offer": {
+                          "type": "string",
+                          "description": "Current plan of the line"
+                        },
+                        "line_status": {
+                          "type": "string",
+                          "description": "Can be empty"
+                        },
+                        "has_debt": {
+                          "type": "boolean"
+                        },
+                        "debt_amount": {
+                          "type": "number"
+                        },
+                        "blocks_topup": {
+                          "type": "boolean",
+                          "description": "true = unpaid bills must be settled before a recharge"
+                        },
+                        "valid_for_seconds": {
+                          "type": "integer",
+                          "example": 540
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error (see `error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internet/topup": {
+      "post": {
+        "summary": "Recharge a line",
+        "description": "Asynchronous: answers 202, then poll GET /internet/status/{id} until `final` is true. Refunded automatically on failure.",
+        "tags": [
+          "Internet"
+        ],
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ],
+        "operationId": "internetTopup",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "type",
+                  "phone",
+                  "amount"
+                ],
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "adsl",
+                      "4g"
+                    ]
+                  },
+                  "phone": {
+                    "type": "string",
+                    "example": "038123456"
+                  },
+                  "amount": {
+                    "type": "number",
+                    "description": "One of the amounts from GET /internet/plans",
+                    "example": 1000
+                  },
+                  "expected_price": {
+                    "type": "number",
+                    "description": "The price you showed your customer; refused if it changed",
+                    "example": 990
+                  },
+                  "idempotency_key": {
+                    "type": "string",
+                    "maxLength": 64,
+                    "description": "Your own order ID; the same key never charges twice",
+                    "example": "order_2001"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Submitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "example": "success"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "integer"
+                            },
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "adsl",
+                                "4g"
+                              ]
+                            },
+                            "phone": {
+                              "type": "string",
+                              "example": "038123456"
+                            },
+                            "amount": {
+                              "type": "number",
+                              "description": "Credit the line receives (DZD)"
+                            },
+                            "price": {
+                              "type": "number",
+                              "description": "What left your wallet (DZD)"
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "processing",
+                                "success",
+                                "failed"
+                              ]
+                            },
+                            "final": {
+                              "type": "boolean"
+                            },
+                            "message": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "created_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "balance_before": {
+                              "type": "number",
+                              "nullable": true,
+                              "description": "Your wallet before this order (DZD)"
+                            },
+                            "balance_after": {
+                              "type": "number",
+                              "nullable": true,
+                              "description": "Your wallet right after this order (DZD)"
+                            },
+                            "refund_balance_after": {
+                              "type": "number",
+                              "nullable": true,
+                              "description": "Your wallet after the automatic refund, only on failed orders"
+                            },
+                            "idempotency_key": {
+                              "type": "string",
+                              "nullable": true
+                            }
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "balance": {
+                              "type": "number"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error (see `error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "insufficient_balance",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internet/status/{id}": {
+      "get": {
+        "summary": "Recharge status",
+        "tags": [
+          "Internet"
+        ],
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ],
+        "operationId": "internetStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "example": "success"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer"
+                        },
+                        "type": {
+                          "type": "string",
+                          "enum": [
+                            "adsl",
+                            "4g"
+                          ]
+                        },
+                        "phone": {
+                          "type": "string",
+                          "example": "038123456"
+                        },
+                        "amount": {
+                          "type": "number",
+                          "description": "Credit the line receives (DZD)"
+                        },
+                        "price": {
+                          "type": "number",
+                          "description": "What left your wallet (DZD)"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "processing",
+                            "success",
+                            "failed"
+                          ]
+                        },
+                        "final": {
+                          "type": "boolean"
+                        },
+                        "message": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "created_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "balance_before": {
+                          "type": "number",
+                          "nullable": true,
+                          "description": "Your wallet before this order (DZD)"
+                        },
+                        "balance_after": {
+                          "type": "number",
+                          "nullable": true,
+                          "description": "Your wallet right after this order (DZD)"
+                        },
+                        "refund_balance_after": {
+                          "type": "number",
+                          "nullable": true,
+                          "description": "Your wallet after the automatic refund, only on failed orders"
+                        },
+                        "idempotency_key": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error (see `error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internet/history": {
+      "get": {
+        "summary": "Internet history",
+        "description": "Your internet recharges only, newest first.",
+        "tags": [
+          "Internet"
+        ],
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ],
+        "operationId": "internetHistory",
+        "parameters": [
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "adsl",
+                "4g"
+              ]
+            }
+          },
+          {
+            "name": "phone",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "processing",
+                "success",
+                "failed"
+              ]
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "default": 25
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "History",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "example": "success"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "orders": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "integer"
+                              },
+                              "type": {
+                                "type": "string",
+                                "enum": [
+                                  "adsl",
+                                  "4g"
+                                ]
+                              },
+                              "phone": {
+                                "type": "string",
+                                "example": "038123456"
+                              },
+                              "amount": {
+                                "type": "number",
+                                "description": "Credit the line receives (DZD)"
+                              },
+                              "price": {
+                                "type": "number",
+                                "description": "What left your wallet (DZD)"
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "processing",
+                                  "success",
+                                  "failed"
+                                ]
+                              },
+                              "final": {
+                                "type": "boolean"
+                              },
+                              "message": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "created_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "balance_before": {
+                                "type": "number",
+                                "nullable": true,
+                                "description": "Your wallet before this order (DZD)"
+                              },
+                              "balance_after": {
+                                "type": "number",
+                                "nullable": true,
+                                "description": "Your wallet right after this order (DZD)"
+                              },
+                              "refund_balance_after": {
+                                "type": "number",
+                                "nullable": true,
+                                "description": "Your wallet after the automatic refund, only on failed orders"
+                              },
+                              "idempotency_key": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            }
+                          }
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "per_page": {
+                          "type": "integer"
+                        },
+                        "total": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error (see `error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

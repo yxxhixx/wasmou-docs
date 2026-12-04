@@ -13,6 +13,10 @@ Flexy tops up Algerian mobile numbers from your Wasmou wallet. Prices are in DZD
 
 Read live limits and your rate from `GET /api/flexy/operators`: do not hard-code them.
 
+<Tip>
+Home internet (ADSL / fibre and 4G LTE) is a separate service: see [Internet](/services/internet).
+</Tip>
+
 ## How an order works
 
 Top-ups are **asynchronous**. You submit, we debit your wallet and answer `202`, the top-up is sent in the background, and the order ends as `success` or `failed`. A failed order is refunded to your wallet automatically.

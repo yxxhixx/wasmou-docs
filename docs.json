@@ -60,7 +60,8 @@
               "services/stock",
               "services/topups",
               "services/iptv-vip",
-              "services/flexy"
+              "services/flexy",
+              "services/internet"
             ]
           },
           {
@@ -137,6 +138,17 @@
               "GET /flexy/history",
               "POST /flexy/bulk",
               "GET /flexy/bulk/{id}"
+            ]
+          },
+          {
+            "group": "Internet",
+            "openapi": "openapi.json",
+            "pages": [
+              "GET /internet/plans",
+              "POST /internet/check-line",
+              "POST /internet/topup",
+              "GET /internet/status/{id}",
+              "GET /internet/history"
             ]
           },
           {

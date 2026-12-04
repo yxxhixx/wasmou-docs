@@ -3,6 +3,11 @@ title: "Changelog"
 description: "What changed in the Wasmou API."
 ---
 
+<Update label="December 2026 (1)" description="Internet: ADSL and 4G recharge">
+  **New**
+  - **Internet**, a service of its own: recharge Algérie Télécom home internet lines, ADSL / fibre (`adsl`) and 4G LTE (`4g`). `GET /internet/plans` (amounts and your price), `POST /internet/check-line` (required first: line, offer, unpaid bills), `POST /internet/topup` (asynchronous, refunded on failure, `idempotency_key`), `GET /internet/status/{id}` and `GET /internet/history`. Recharges also send the `flexy.completed` / `flexy.failed` webhooks with `operator: "internet"`. See [Internet](/services/internet).
+</Update>
+
 <Update label="November 2026 (7)" description="Flexy: debt and balances on every order">
   **New**
   - Every Flexy order (`/flexy/topup`, `/flexy/status/{id}`, `/flexy/history`) now returns `debt` (the Ooredoo unpaid balance paid with that top-up, `0` if none), `balance_before`, `balance_after` and, on refunded orders, `refund_balance_after`.

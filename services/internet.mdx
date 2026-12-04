@@ -1,0 +1,108 @@
+---
+title: "Internet (ADSL and 4G)"
+description: "Recharge Algérie Télécom home internet lines, ADSL / fibre and 4G LTE, from your wallet. Asynchronous, refunded automatically on failure."
+---
+
+Internet recharges Algérie Télécom **home internet** lines: ADSL / fibre (`adsl`) and 4G LTE (`4g`). It is its own service, separate from [Flexy](/services/flexy) (mobile top-up), with its own endpoints under `/api/internet`. Prices are in DZD and are **your rate**.
+
+| Type | `type` | Line number format | Example |
+| --- | --- | --- | --- |
+| ADSL / fibre | `adsl` | 9 or 10 digits, starts with `0` | `038123456` |
+| 4G LTE | `4g` | 12 digits, starts with `213` | `213550123456` |
+
+<Note>
+Internet is available to Algerian (DZD) accounts only. International accounts get `validation_error`.
+</Note>
+
+## How an order works
+
+1. **Plans**: read the amounts you can recharge and your price with `GET /api/internet/plans`. Only these amounts can be ordered.
+2. **Check the line**: `POST /api/internet/check-line`. It confirms the line exists and is active and shows its offer and any unpaid bill. **A top-up is refused unless that exact line was checked in the last 10 minutes.**
+3. **Top-up**: `POST /api/internet/topup`. We debit your wallet and answer `202`; the recharge is sent in the background.
+4. **Follow it**: poll `GET /api/internet/status/{id}` until `final` is `true`.
+
+| `status` | `final` | Meaning | What to do |
+| --- | --- | --- | --- |
+| `processing` | `false` | Being sent | Keep polling |
+| `success` | `true` | Line recharged | Done |
+| `failed` | `true` | Not recharged, wallet refunded | Safe to retry with a new `idempotency_key` |
+
+Poll every 3 to 5 seconds. **Never resend a recharge that is still `processing`**: you could recharge twice.
+
+## Recharge a line
+
+<Steps>
+  <Step title="Read the plans">
+    ```bash
+    curl https://api.wasmou.net/api/internet/plans -H "X-Api-Key: YOUR_API_KEY"
+    ```
+    ```json Response
+    { "status": "success", "message": "Internet plans retrieved", "data": { "types": [
+      { "type": "adsl", "name": "ADSL / fibre (home internet)", "phone_format": "9-10 digits starting with 0",
+        "amounts": [ { "amount": 500, "price": 495 }, { "amount": 1000, "price": 990 }, { "amount": 2000, "price": 1980 }, { "amount": 3000, "price": 2970 } ] },
+      { "type": "4g", "name": "4G LTE (home internet)", "phone_format": "12 digits starting with 213",
+        "amounts": [ { "amount": 500, "price": 495 }, { "amount": 1000, "price": 990 }, { "amount": 2500, "price": 2475 }, { "amount": 3500, "price": 3465 } ] } ] } }
+    ```
+    `amount` is the credit the line receives; `price` is what leaves your wallet. Read them live: amounts and prices can change.
+  </Step>
+  <Step title="Check the line">
+    ```bash
+    curl -X POST https://api.wasmou.net/api/internet/check-line \
+      -H "X-Api-Key: YOUR_API_KEY" -H "Content-Type: application/json" \
+      -d '{"type":"adsl","phone":"038123456"}'
+    ```
+    ```json Response
+    { "status": "success", "message": "Line checked", "data": {
+      "type": "adsl", "phone": "038123456", "offer": "PACK Idoom FTTH 120M", "line_status": "",
+      "has_debt": true, "debt_amount": 595, "blocks_topup": false, "valid_for_seconds": 540 } }
+    ```
+    `offer` is the line's current plan. `has_debt` / `debt_amount` show an unpaid bill; the line can still be recharged unless `blocks_topup` is `true`, in which case the bills must be settled first. `line_status` can be empty. An unknown or inactive number answers `line_not_found`.
+  </Step>
+  <Step title="Submit">
+    ```bash
+    curl -X POST https://api.wasmou.net/api/internet/topup \
+      -H "X-Api-Key: YOUR_API_KEY" -H "Content-Type: application/json" \
+      -d '{"type":"adsl","phone":"038123456","amount":1000,"expected_price":990,"idempotency_key":"order_2001"}'
+    ```
+    ```json Response (202)
+    { "status": "success", "message": "Internet recharge submitted for processing.", "data": {
+      "id": 7310, "type": "adsl", "phone": "038123456", "amount": 1000, "price": 990,
+      "status": "processing", "final": false, "message": null, "created_at": "2026-12-05T13:40:02+00:00",
+      "balance_before": 25000, "balance_after": 24010, "refund_balance_after": null,
+      "idempotency_key": "order_2001", "balance": 24010 } }
+    ```
+  </Step>
+  <Step title="Poll until final">
+    ```bash
+    curl https://api.wasmou.net/api/internet/status/7310 -H "X-Api-Key: YOUR_API_KEY"
+    ```
+  </Step>
+</Steps>
+
+## Rules
+
+- **Check first.** The same `type` and `phone` must have been checked with `/internet/check-line` in the last 10 minutes.
+- **Amounts from the plans only.** Any other amount is refused.
+- **Send `expected_price`** (the price you showed your customer). If our price changed in the meantime the order is refused instead of charging a different amount.
+- **One recharge at a time per line and amount.** The same line and amount cannot be sent again while the previous one is still processing (5 minutes).
+- **Idempotency.** Send an `idempotency_key` (max 64 characters, for example your order ID). Re-sending the same key returns the original order with `"idempotent": true` and never charges twice.
+
+## History
+
+`GET /api/internet/history` lists your internet recharges only, newest first: `type` (`adsl` or `4g`), `phone`, `status` (`processing`, `success`, `failed`), `per_page` (up to 100) and `page`.
+
+## Webhooks
+
+When a recharge ends you receive the same signed events as Flexy: `flexy.completed` or `flexy.failed`, with `operator` set to `internet` and `type` set to `adsl` or `4g`. See [Webhooks](/guides/webhooks).
+
+## Errors
+
+| `error` | HTTP | Meaning |
+| --- | --- | --- |
+| `validation_error` | 422 | Bad number, line not checked, unpaid bills, amount not in the plans, price changed |
+| `line_not_found` | 422 | No active line with this number |
+| `insufficient_balance` | 402 | Wallet too low |
+| `rate_limited` | 429 | Too many requests: recharges are limited to 30 per minute, checks to 12 |
+| `service_unavailable` | 503 | The service is paused or the operator could not be reached: retry shortly |
+| `demo_account` | 403 | Demo accounts cannot send real recharges |
+| `not_found` | 404 | Order is not yours, does not exist, or is not an internet order |
