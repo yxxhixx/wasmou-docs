@@ -54,6 +54,7 @@
             "group": "Services",
             "pages": [
               "services/account",
+              "services/deposits",
               "services/catalog",
               "services/products",
               "services/orders",
@@ -149,6 +150,16 @@
               "POST /internet/topup",
               "GET /internet/status/{id}",
               "GET /internet/history"
+            ]
+          },
+          {
+            "group": "Deposits",
+            "openapi": "openapi.json",
+            "pages": [
+              "GET /deposits/methods",
+              "POST /deposits",
+              "GET /deposits/{paymentId}",
+              "GET /deposits"
             ]
           },
           {

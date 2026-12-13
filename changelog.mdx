@@ -3,6 +3,13 @@ title: "Changelog"
 description: "What changed in the Wasmou API."
 ---
 
+<Update label="December 2026 (2)" description="Deposits by API and two new webhooks">
+  **New**
+  - **Deposits** (international / USD accounts): top up your wallet from the API. `GET /deposits/methods` (your min and max), `POST /deposits` (returns a `checkout_url`, idempotent with `reference`), `GET /deposits/{payment_id}` and `GET /deposits`. The wallet is credited automatically when the payment confirms. See [Deposits](/services/deposits).
+  - **Webhook `deposit.completed`**: sent when any deposit is credited to your wallet.
+  - **Webhook `balance.low`**: sent when your spendable balance falls below 20% of your usual top-up, once per top-up cycle. See [Webhooks](/guides/webhooks#events).
+</Update>
+
 <Update label="December 2026 (1)" description="Internet: ADSL and 4G recharge">
   **New**
   - **Internet**, a service of its own: recharge Algérie Télécom home internet lines, ADSL / fibre (`adsl`) and 4G LTE (`4g`). `GET /internet/plans` (amounts and your price), `POST /internet/check-line` (required first: line, offer, unpaid bills), `POST /internet/topup` (asynchronous, refunded on failure, `idempotency_key`), `GET /internet/status/{id}` and `GET /internet/history`. Recharges also send the `flexy.completed` / `flexy.failed` webhooks with `operator: "internet"`. See [Internet](/services/internet).

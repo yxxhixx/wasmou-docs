@@ -1,0 +1,102 @@
+---
+title: "Deposits"
+description: "Top up your wallet from the API: create a checkout link, share it with whoever pays, and get your balance credited automatically."
+---
+
+Deposits let you **fund your own wallet by API**. You create a deposit for an amount, you get a `checkout_url`, and whoever opens it pays on a secure checkout page. When the payment confirms, your wallet is credited automatically and you receive a [`deposit.completed`](/guides/webhooks#events) webhook.
+
+Use it to automate top-ups: refill when your balance is low, or let your finance team pay from a link without logging in to the dashboard.
+
+<Note>
+Deposits by API are available to **international (USD) accounts**. Algerian (DZD) accounts get `not_available` and keep topping up from the dashboard.
+</Note>
+
+## How a deposit works
+
+1. **Methods**: `GET /api/deposits/methods` returns the method you can use with your minimum and maximum amount.
+2. **Create**: `POST /api/deposits` with an `amount` (and your own `reference`). You get a `payment_id` and a `checkout_url`.
+3. **Pay**: open the `checkout_url` (or send it to whoever pays). The link is valid for **120 minutes**.
+4. **Follow it**: poll `GET /api/deposits/{payment_id}` until `status` is `paid`, or wait for the `deposit.completed` webhook.
+
+| `status` | Meaning | What to do |
+| --- | --- | --- |
+| `pending` | Waiting for the payment | Pay with the `checkout_url` before `expires_at` |
+| `paid` | Credited to your wallet | Done. `balance_after` is your new balance |
+| `expired` | Not paid in time | Create a new deposit |
+| `under_review` | Paid an amount that does not match | Our team checks it and contacts you; nothing to do |
+| `failed` | The checkout could not be created | Create a new deposit |
+
+## Top up your wallet
+
+<Steps>
+  <Step title="Read your limits">
+    ```bash
+    curl https://api.wasmou.net/api/deposits/methods -H "X-Api-Key: YOUR_API_KEY"
+    ```
+    ```json Response
+    { "status": "success", "message": "Deposit methods", "data": { "methods": [
+      { "id": "zyvopay", "name": "Crypto checkout", "currency": "USD",
+        "min_amount": 10, "max_amount": 5000, "invoice_lifetime_minutes": 120 } ] } }
+    ```
+    `min_amount` is your account's minimum deposit.
+  </Step>
+  <Step title="Create the deposit">
+    ```bash
+    curl -X POST https://api.wasmou.net/api/deposits \
+      -H "X-Api-Key: YOUR_API_KEY" -H "Content-Type: application/json" \
+      -d '{"amount": 250, "reference": "topup_2026_12_13"}'
+    ```
+    ```json Response (201)
+    { "status": "success", "message": "Deposit created. Send the checkout_url to whoever pays; the wallet is credited automatically when the payment confirms.",
+      "data": {
+        "payment_id": "ZYV-3F8A21C09B7E", "method": "zyvopay", "amount": 250, "currency": "USD", "status": "pending",
+        "checkout_url": "https://zyvopay.com/pay/9b1f…", "expires_at": "2026-12-13T12:30:00+00:00",
+        "reference": "topup_2026_12_13", "created_at": "2026-12-13T10:30:00+00:00", "paid_at": null, "balance_after": null } }
+    ```
+  </Step>
+  <Step title="Pay">
+    Open `checkout_url` in a browser and complete the payment before `expires_at`. Send the exact amount shown on the checkout page.
+  </Step>
+  <Step title="Confirm">
+    ```bash
+    curl https://api.wasmou.net/api/deposits/ZYV-3F8A21C09B7E -H "X-Api-Key: YOUR_API_KEY"
+    ```
+    ```json Response
+    { "status": "success", "message": "Deposit retrieved", "data": {
+      "payment_id": "ZYV-3F8A21C09B7E", "method": "zyvopay", "amount": 250, "currency": "USD", "status": "paid",
+      "checkout_url": null, "expires_at": null, "reference": "topup_2026_12_13",
+      "created_at": "2026-12-13T10:30:00+00:00", "paid_at": "2026-12-13T10:41:12+00:00", "balance_after": 1312.45 } }
+    ```
+  </Step>
+</Steps>
+
+## Rules
+
+- **Amount**: between your `min_amount` and `max_amount` (USD).
+- **Reference (idempotency)**: send `reference` (max 64 characters, for example your own top-up ID) or an `Idempotency-Key` header. Sending the same reference again returns the **same** deposit with `"idempotent": true` instead of creating a second one.
+- **Open deposits**: at most **3 unpaid deposits** in 2 hours. Pay or let them expire before creating more.
+- **Rate limit**: 10 new deposits per minute.
+- Poll `GET /deposits/{payment_id}` every 10 seconds at most; the webhook is the better way to know when it is paid.
+
+## List your deposits
+
+`GET /api/deposits?limit=20` lists your latest deposits (all methods, newest first, `limit` up to 100), with the same fields.
+
+## Webhooks
+
+- **`deposit.completed`**: sent when any deposit is credited to your wallet (API, dashboard or any other method).
+- **`balance.low`**: sent when your spendable balance falls below 20% of your usual top-up, so you can create a deposit before orders start failing.
+
+Both are signed like every other event. See [Webhooks](/guides/webhooks).
+
+## Errors
+
+| `code` | HTTP | Meaning |
+| --- | --- | --- |
+| `validation_error` | 422 | Amount missing, below your minimum or above the maximum |
+| `not_available` | 403 | Your account is not an international (USD) account |
+| `too_many_open` | 429 | You already have 3 unpaid deposits |
+| `in_progress` | 409 | A deposit with this reference is being created right now: retry in a moment |
+| `invoice_failed` | 422 | The checkout could not be created: retry shortly |
+| `service_unavailable` | 503 | Deposits are paused: retry later |
+| `not_found` | 404 | No deposit with this `payment_id` on your account |
