@@ -221,9 +221,14 @@
               "telegram_premium",
               "telegram_stars",
               "iptv",
-              "vip_server"
+              "vip_server",
+              "ibo_player",
+              "license",
+              "account",
+              "subscription",
+              "manual"
             ],
-            "description": "How the product is fulfilled. Top-up kinds send the credit to the player or Telegram username given in the inputs."
+            "description": "How the product is fulfilled. Top-up kinds send the credit to the player or Telegram username given in the inputs. license, account and subscription return a code, login details or a link in the order key. New kinds may be added: treat unknown values like giftcard."
           },
           "guide": {
             "type": "string",

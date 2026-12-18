@@ -3,6 +3,20 @@ title: "Changelog"
 description: "What changed in the Wasmou API."
 ---
 
+<Update label="December 2026 (3)" description="1,000+ new products, new product kinds">
+  **New products** (all in `GET /catalog`, bought with the same `POST /products/purchase/{variantId}`)
+  - **500+ top-up games** by player ID, including Call of Duty Mobile (Saudi Arabia, United States, Canada, Singapore, Malaysia, Indonesia, Philippines), Delta Force, Valorant (Asia), PUBG Mobile (Türkiye, Indonesia, Malaysia, Taiwan), Arena of Valor, EA SPORTS FC Mobile, Rainbow Six Mobile, Roblox (by username), Age of Empires Mobile, Pokémon Unite and League of Legends / Wild Rift regions.
+  - **Gift cards** in dozens of countries: Paysafecard, Neosurf, AstroPay, Mastercard prepaid, Uber, Talabat, Noon, Carrefour, IKEA, Nike, Adidas, Starbucks, Sephora, Airbnb, Airalo and more, plus new Steam, PlayStation, Xbox, Nintendo and Roblox regions.
+  - **Microsoft licence keys** (`kind: license`): Windows 10/11, Office 2019/2021/2024, Visio, Project, Windows Server, SQL Server, Visual Studio.
+  - **Game accounts** (`kind: account`): ready-made Steam, PlayStation and Xbox accounts. `key` holds the login details.
+  - **Subscriptions** (`kind: subscription`): ChatGPT, Gemini, Grok, GPT and Claude API keys, YouTube Premium, PlayStation Plus, Xbox Game Pass, EA Play, Canva, CapCut, Notion, Microsoft 365, Adobe, Figma, ElevenLabs, VPNs and more.
+  - Every new product has a localized `guide` (what you get, how to activate, warranty) and a `warranty` on each variant.
+
+  **Changed**
+  - `delivery` is now `instant` (not `topup`) for licence keys, gift cards, game accounts and subscriptions: they return a code in `key`. `topup` is used only when credit is sent to a player ID or username.
+  - `POST /catalog/{id}/verify` now checks the player on more top-up games. A wrong ID is refused before you pay.
+</Update>
+
 <Update label="December 2026 (2)" description="Deposits by API and two new webhooks">
   **New**
   - **Deposits** (international / USD accounts): top up your wallet from the API. `GET /deposits/methods` (your min and max), `POST /deposits` (returns a `checkout_url`, idempotent with `reference`), `GET /deposits/{payment_id}` and `GET /deposits`. The wallet is credited automatically when the payment confirms. See [Deposits](/services/deposits).
