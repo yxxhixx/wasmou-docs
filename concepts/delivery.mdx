@@ -7,7 +7,7 @@ Every variant in the catalog has a `delivery` field.
 
 | `delivery` | What it means | When you get the code |
 | --- | --- | --- |
-| `instant` | Gift cards and vouchers fulfilled automatically. | Within seconds. Poll the order until `status` is `completed`. |
+| `instant` | Gift cards, licence keys, game accounts and subscriptions fulfilled automatically. `key` holds the code, the licence key, the account login (`email:password`) or the activation link. | Within seconds. Poll the order until `status` is `completed`. |
 | `topup` | Game credit or Telegram Premium / Stars sent straight to the account you name. | Within seconds to a few minutes. No code: the order becomes `completed` when delivered. |
 | `key` | Wasmou holds a pool of codes. One is assigned the moment you buy. | In the purchase flow. `in_stock` tells you how many are left. |
 

@@ -62,7 +62,7 @@ The catalog is the starting point of an integration. One request returns everyth
 | `id` | Stable product ID. |
 | `name`, `description`, `image` | Display data. `description` is plain text. |
 | `category_id` | Matches an entry in `categories`. |
-| `kind` | `key`, `giftcard`, `topup`, `telegram_premium` or `telegram_stars`. |
+| `kind` | What the product is: `topup` (credit sent to a player ID), `giftcard` (a gift-card code), `key` (a code from Wasmou's stock), `license` (a software licence key: Windows, Office, Server...), `account` (a ready-made game account: login details), `subscription` (a subscription delivered as an account, a link or a code), `telegram_premium`, `telegram_stars`, `iptv`, `vip_server`, `ibo_player` or `manual`. New kinds may be added: treat unknown values like `giftcard`. |
 | `requires_input` | `true` when the buyer must provide extra data (a player ID, an email...). |
 | `input_fields` | The extra inputs to send with the purchase. Each has an `index`: send the value under that index as the key, for example `{"quantity": 1, "0": "123456789"}`. |
 | `variants` | The purchasable options. |
